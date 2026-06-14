@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "taskId": "20260608T081317Z-inspect-agent-queue-system",
+  "jobId": "job-20260608T081317Z-inspect-agent-queue-system",
+  "title": "Inspect agent queue system",
+  "status": "failed",
+  "jobStatus": "failed",
+  "createdAt": "2026-06-08T08:13:17.470Z",
+  "updatedAt": "2026-06-08T08:13:28.522Z",
+  "subagentsEnabled": true,
+  "subagentReadiness": {
+    "code_researcher": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/code_researcher.toml",
+      "configExists": true
+    },
+    "test_triager": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/test_triager.toml",
+      "configExists": true
+    },
+    "docs_researcher": {
+      "required": false,
+      "timing": "before_implementation_when_relevant",
+      "configPath": ".codex/agents/docs_researcher.toml",
+      "configExists": true
+    },
+    "reviewer": {
+      "required": true,
+      "timing": "after_implementation",
+      "configPath": ".codex/agents/reviewer.toml",
+      "configExists": true
+    }
+  },
+  "validationCommands": [],
+  "reviewerOutcome": null,
+  "notes": [],
+  "runId": "20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system",
+  "startedAt": "2026-06-08T08:13:28.508Z",
+  "completedAt": "2026-06-08T08:13:28.520Z",
+  "exitCode": 1,
+  "error": "spawn EPERM",
+  "logs": {
+    "stdout": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.stdout.log",
+    "stderr": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.stderr.log",
+    "prompt": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.prompt.md",
+    "lastMessage": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.last-message.md"
+  }
+}

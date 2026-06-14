@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "taskId": "20260608T081444Z-inspect-agent-queue-system",
+  "jobId": "job-20260608T081444Z-inspect-agent-queue-system",
+  "title": "Inspect agent queue system",
+  "status": "done",
+  "jobStatus": "done",
+  "createdAt": "2026-06-08T08:14:44.989Z",
+  "updatedAt": "2026-06-08T08:22:13.177Z",
+  "completedAt": "2026-06-08T08:22:13.175Z",
+  "subagentsEnabled": true,
+  "subagentReadiness": {
+    "code_researcher": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/code_researcher.toml",
+      "configExists": true
+    },
+    "test_triager": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/test_triager.toml",
+      "configExists": true
+    },
+    "docs_researcher": {
+      "required": false,
+      "timing": "before_implementation_when_relevant",
+      "configPath": ".codex/agents/docs_researcher.toml",
+      "configExists": true
+    },
+    "reviewer": {
+      "required": true,
+      "timing": "after_implementation",
+      "configPath": ".codex/agents/reviewer.toml",
+      "configExists": true
+    }
+  },
+  "validationCommands": [
+    {
+      "command": "npm run check",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform",
+      "result": "passed",
+      "ranAt": "2026-06-08T08:19:00Z",
+      "notes": "Validated required files, node syntax, read-only subagent configs, and temporary queue creation with subagentsEnabled plus prompt mentions."
+    },
+    {
+      "command": "task-specific PowerShell acceptance check",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform",
+      "result": "passed",
+      "ranAt": "2026-06-08T08:19:00Z",
+      "notes": "Verified target inbox block, target queued job reference, one current queued JSON, target running job, subagentsEnabled true, and all four prompt mentions."
+    },
+    {
+      "command": "node scripts/smoke-queue.js",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform",
+      "result": "passed",
+      "ranAt": "2026-06-08T08:17:18Z",
+      "notes": "Mutable live smoke command; created .agent/jobs/queued/job-20260608T081718Z-inspect-agent-queue-system.json and reported all prompt mention booleans true."
+    }
+  ],
+  "reviewerOutcome": "approved",
+  "notes": [
+    "No source code was edited for this inspection task.",
+    "code_researcher and test_triager completed before task artifact updates.",
+    "docs_researcher was not used because no external docs or version-specific behavior was needed.",
+    "Target queued job was already moved to running by worker.js; running job preserves subagentsEnabled true and required prompt mentions.",
+    "The smoke validation artifact was left intact because it is generated queue data."
+  ],
+  "runId": "20260608T081450Z-job-20260608T081444Z-inspect-agent-queue-system",
+  "startedAt": "2026-06-08T08:14:50.414Z",
+  "exitCode": 0,
+  "error": null,
+  "logs": {
+    "stdout": ".agent/runs/20260608T081450Z-job-20260608T081444Z-inspect-agent-queue-system.stdout.log",
+    "stderr": ".agent/runs/20260608T081450Z-job-20260608T081444Z-inspect-agent-queue-system.stderr.log",
+    "prompt": ".agent/runs/20260608T081450Z-job-20260608T081444Z-inspect-agent-queue-system.prompt.md",
+    "lastMessage": ".agent/runs/20260608T081450Z-job-20260608T081444Z-inspect-agent-queue-system.last-message.md"
+  }
+}

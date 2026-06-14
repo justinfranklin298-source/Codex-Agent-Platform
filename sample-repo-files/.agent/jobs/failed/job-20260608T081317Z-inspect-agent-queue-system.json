@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "jobId": "job-20260608T081317Z-inspect-agent-queue-system",
+  "taskId": "20260608T081317Z-inspect-agent-queue-system",
+  "title": "Inspect agent queue system",
+  "priority": "normal",
+  "status": "failed",
+  "createdAt": "2026-06-08T08:13:17.470Z",
+  "repoRoot": ".",
+  "taskDir": ".agent/tasks/20260608T081317Z-inspect-agent-queue-system",
+  "taskFile": ".agent/tasks/20260608T081317Z-inspect-agent-queue-system/task.json",
+  "statusFile": ".agent/tasks/20260608T081317Z-inspect-agent-queue-system/status.json",
+  "subagentsEnabled": true,
+  "subagents": [
+    "code_researcher",
+    "test_triager",
+    "docs_researcher",
+    "reviewer"
+  ],
+  "subagentReadiness": {
+    "code_researcher": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/code_researcher.toml",
+      "configExists": true
+    },
+    "test_triager": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/test_triager.toml",
+      "configExists": true
+    },
+    "docs_researcher": {
+      "required": false,
+      "timing": "before_implementation_when_relevant",
+      "configPath": ".codex/agents/docs_researcher.toml",
+      "configExists": true
+    },
+    "reviewer": {
+      "required": true,
+      "timing": "after_implementation",
+      "configPath": ".codex/agents/reviewer.toml",
+      "configExists": true
+    }
+  },
+  "prompt": "You are the parent Codex agent for a queued background coding-agent job.\n\nArchitecture:\n- ChatGPT writes instructions through MCP tools.\n- The MCP server appends `.agent/inbox.md` and creates `.agent/jobs/queued/*.json`.\n- `worker.js` runs exactly one parent `codex exec` job.\n- Parent Codex handles internal subagent orchestration.\n\nHard safety rules:\n- Do not deploy.\n- Do not merge to main.\n- Do not delete data.\n- Do not rotate secrets.\n- Do not modify billing.\n- Do not touch production credentials.\n- Do not run destructive git commands.\n- Do not use unsafe sandbox bypass modes.\n- Do not install production dependencies without explicit approval.\n\nSubagent requirements:\n- Spawn `code_researcher` before implementation. It is read-only and maps relevant files, symbols, execution paths, tests, and risks.\n- Spawn `test_triager` before implementation. It is read-only and identifies relevant tests, missing regression tests, and validation commands.\n- Spawn `docs_researcher` only if external docs, package behavior, API behavior, framework behavior, platform behavior, or version-specific behavior matters. It is read-only.\n- Wait for the required read-heavy subagents before editing source code.\n- Only the parent Codex agent may edit code.\n- After implementation and local validation, spawn `reviewer`. It is read-only and must return `approved`, `needs_changes`, or `blocked`.\n- Fix real `reviewer` findings or mark the task blocked with evidence.\n\nTask metadata:\n- taskId: 20260608T081317Z-inspect-agent-queue-system\n- jobId: job-20260608T081317Z-inspect-agent-queue-system\n- priority: normal\n- task folder: .agent/tasks/20260608T081317Z-inspect-agent-queue-system\n\nTask title:\nInspect agent queue system\n\nInstructions:\nInspect the queue-worker sample repo. Do not edit source code. Report what files are involved and what validation commands should be run.\n\nAcceptance criteria:\n- AGENT_TASK block is appended\n- .agent/jobs/queued/*.json is created\n- queued job has subagentsEnabled: true\n- queued job prompt mentions code_researcher, test_triager, docs_researcher, reviewer\n\nRequired task artifact updates:\n- Update .agent/tasks/20260608T081317Z-inspect-agent-queue-system/subagents.md with subagent findings and readiness notes.\n- Update .agent/tasks/20260608T081317Z-inspect-agent-queue-system/implementation.md with implementation and validation notes.\n- Update .agent/tasks/20260608T081317Z-inspect-agent-queue-system/review.md with reviewer result and any follow-up fixes.\n- Update .agent/tasks/20260608T081317Z-inspect-agent-queue-system/status.json with final status, timestamps, validation commands, and reviewer outcome.\n- Append a concise status entry to .agent/status.md.\n\nCompletion rule:\nDo not claim completion unless the acceptance criteria are met or the task is explicitly marked blocked with evidence.\n",
+  "runId": "20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system",
+  "startedAt": "2026-06-08T08:13:28.508Z",
+  "logs": {
+    "stdout": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.stdout.log",
+    "stderr": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.stderr.log",
+    "prompt": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.prompt.md",
+    "lastMessage": ".agent/runs/20260608T081328Z-job-20260608T081317Z-inspect-agent-queue-system.last-message.md"
+  },
+  "completedAt": "2026-06-08T08:13:28.520Z",
+  "exitCode": 1,
+  "error": "spawn EPERM"
+}
