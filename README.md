@@ -102,6 +102,8 @@ Live PR runs write machine-readable history for ChatGPT/MCP inspection:
 
 If validation fails, the lane stops before `git add`, commit, push, or PR creation and writes a `validation_failed` record. See `docs/PR_AUTOMATION.md` for the v0.2.0 PR metadata contract.
 
+Live proof: `docs/releases/v0.2.0-live-proof.md` records the first controlled draft PR run through GitHub CLI.
+
 ## PR Validation
 
 ```powershell
