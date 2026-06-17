@@ -9,7 +9,10 @@ const requiredFiles = [
   "package.json",
   "mcp-server/server.js",
   "mcp-server/worker.js",
+  "mcp-server/git-utils.js",
+  "mcp-server/pr-lane.js",
   "docs/ARCHITECTURE.md",
+  "docs/PR_AUTOMATION.md",
   "sample-repo-files/AGENTS.md",
   "sample-repo-files/.agent/inbox.md",
   "sample-repo-files/.agent/status.md",
@@ -56,8 +59,12 @@ for (const file of requiredFiles) {
 for (const file of [
   "mcp-server/server.js",
   "mcp-server/worker.js",
+  "mcp-server/git-utils.js",
+  "mcp-server/pr-lane.js",
   "scripts/check.js",
   "scripts/docs-check.js",
+  "scripts/validate-pr-lane.js",
+  "scripts/smoke-pr-dry-run.js",
   "scripts/smoke-queue.js",
   "scripts/cleanup-smoke-artifacts.js"
 ]) {
@@ -116,7 +123,7 @@ for (const agent of requiredAgents) {
 }
 
 const taskDir = path.join(tempRepo, result.taskDir);
-for (const artifact of ["task.json", "subagents.md", "implementation.md", "review.md", "status.json", "prompt.md"]) {
+for (const artifact of ["task.json", "subagents.md", "implementation.md", "review.md", "status.json", "prompt.md", "pr.md", "pr.json"]) {
   assert(fs.existsSync(path.join(taskDir, artifact)), `missing task artifact ${artifact}`);
 }
 
@@ -124,5 +131,8 @@ const inbox = fs.readFileSync(path.join(tempRepo, ".agent/inbox.md"), "utf8");
 assert(inbox.includes("AGENT_TASK"), "inbox must contain AGENT_TASK block");
 
 fs.rmSync(tempRoot, { recursive: true, force: true });
+
+run("node", ["scripts/validate-pr-lane.js"]);
+run("node", ["scripts/smoke-pr-dry-run.js"]);
 
 process.stdout.write("check passed\n");

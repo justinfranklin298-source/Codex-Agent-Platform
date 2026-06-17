@@ -10,6 +10,7 @@
 - Parent Codex must wait for required read-heavy subagents before editing.
 - Parent Codex must spawn `reviewer` after implementation.
 - Parent Codex must fix real reviewer findings or mark the task blocked with evidence.
+- When PR automation is enabled, parent Codex still owns implementation and must not bypass the queued worker or subagent policy.
 
 ## Safety Rules
 
@@ -22,11 +23,14 @@
 - Do not run destructive git commands.
 - Do not use unsafe sandbox bypass modes.
 - Do not install production dependencies without explicit approval.
+- Do not merge pull requests automatically.
+- Do not deploy from PR automation.
 
 ## Queue Artifacts
 
 - Read `.agent/inbox.md` and `.agent/tasks/<taskId>/task.json` before working.
 - Update `.agent/tasks/<taskId>/subagents.md`, `implementation.md`, `review.md`, and `status.json`.
+- Update `.agent/tasks/<taskId>/pr.md` and `pr.json` when PR automation is enabled.
+- Treat `.agent/pr/opened/`, `.agent/pr/failed/`, and `.agent/pr/index.json` as the machine-readable PR history written by the worker.
 - Append concise lifecycle updates to `.agent/status.md`.
 - Keep raw task instructions and generated artifacts as source-of-truth records.
-

@@ -1,11 +1,13 @@
 {
   "name": "codex-agent-platform",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "commonjs",
   "scripts": {
     "check": "node scripts/check.js && npm run docs:check",
     "docs:check": "node scripts/docs-check.js",
+    "pr:validate": "node scripts/validate-pr-lane.js",
+    "smoke:pr:dry-run": "node scripts/smoke-pr-dry-run.js",
     "smoke:queue": "node scripts/smoke-queue.js",
     "cleanup:smoke": "node scripts/cleanup-smoke-artifacts.js",
     "cleanup:smoke:confirm": "node scripts/cleanup-smoke-artifacts.js --confirm"

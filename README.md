@@ -60,6 +60,58 @@ node scripts/cleanup-smoke-artifacts.js --confirm
 
 The cleanup script is dry-run by default and only removes tasks, jobs, and run logs clearly marked as smoke-test artifacts.
 
+## v0.2.0 PR Automation
+
+v0.2.0 adds an opt-in GitHub PR automation lane while preserving v0.1.0 queue behavior.
+
+Default behavior is unchanged: queued jobs still run through `worker.js` as one parent `codex exec` job and parent Codex still handles subagent orchestration.
+
+PR automation is enabled per job with `prAutomation`:
+
+```json
+{
+  "prAutomation": {
+    "enabled": true,
+    "dryRun": true,
+    "mode": "worktree",
+    "baseBranch": "main",
+    "branchPrefix": "codex/job-",
+    "validationCommands": ["npm run check"]
+  }
+}
+```
+
+Dry-run is the default. A dry-run plans the branch/worktree, validation, commit, push, and PR commands but does not run Codex, create a branch, create a commit, push, or open a pull request.
+
+Live PR automation requires all of the following:
+
+- queued job `prAutomation.enabled = true`
+- queued job `prAutomation.dryRun = false`
+- worker started with `--allow-pr`
+- GitHub CLI `gh` installed and authenticated when `openPullRequest` is true
+
+The lane opens draft PRs only. It never merges PRs and never deploys.
+
+Live PR runs write machine-readable history for ChatGPT/MCP inspection:
+
+- `.agent/pr/opened/<jobId>.json`
+- `.agent/pr/failed/<jobId>.json`
+- `.agent/pr/index.json`
+- `.agent/pr/reports/<jobId>-validation.json`
+- `.agent/pr/patches/<jobId>.patch` when a failed worktree can be preserved
+
+If validation fails, the lane stops before `git add`, commit, push, or PR creation and writes a `validation_failed` record. See `docs/PR_AUTOMATION.md` for the v0.2.0 PR metadata contract.
+
+## PR Validation
+
+```powershell
+npm run pr:validate
+npm run smoke:pr:dry-run
+npm run check
+```
+
+`npm run check` includes the PR lane validation scripts.
+
 ## Next Milestone
 
-The next milestone is GitHub PR automation. Do not build the GitHub PR workflow in this baseline freeze.
+The next milestone after v0.2.0 is exercising the live PR lane on a controlled test branch with `gh` installed. Human review remains the merge gate.

@@ -1,6 +1,7 @@
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { finalizePrLane, preparePrLane, writePrFailure } = require("./pr-lane");
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, "..", "sample-repo-files");
 const REQUIRED_SUBAGENTS = ["code_researcher", "test_triager", "docs_researcher", "reviewer"];
@@ -43,6 +44,7 @@ function parseArgs(argv) {
     repoRoot: DEFAULT_REPO_ROOT,
     once: false,
     dryRun: false,
+    allowPr: false,
     intervalMs: 5000
   };
 
@@ -56,6 +58,8 @@ function parseArgs(argv) {
       options.once = true;
     } else if (arg === "--dry-run") {
       options.dryRun = true;
+    } else if (arg === "--allow-pr") {
+      options.allowPr = true;
     } else if (arg === "--interval-ms") {
       options.intervalMs = Number(argv[index + 1]);
       index += 1;
@@ -189,15 +193,56 @@ async function processQueuedJob(repoRoot, queuedJobPath, options = {}) {
 
   let exitCode = 0;
   let errorMessage = null;
+  let prContext = null;
+  let prFailure = null;
+  let executionRepoRoot = repoRoot;
 
-  if (options.dryRun) {
+  try {
+    if (runningJob.prAutomation && runningJob.prAutomation.enabled) {
+      prContext = preparePrLane({
+        repoRoot,
+        job: runningJob,
+        workerOptions: options
+      });
+      executionRepoRoot = prContext.executionRepoRoot || repoRoot;
+      appendStatus(repoRoot, `- ${new Date().toISOString()} prepared PR lane ${runningJob.jobId} branch=${prContext.automation.branchName} dryRun=${prContext.effectiveDryRun}`);
+      updateTaskStatus(repoRoot, runningJob, {
+        prAutomationStatus: prContext.effectiveDryRun ? "dry-run-prepared" : "prepared",
+        prBranch: prContext.automation.branchName,
+        prDryRun: prContext.effectiveDryRun
+      });
+    }
+  } catch (error) {
+    exitCode = 1;
+    errorMessage = error.message;
+    fs.appendFileSync(stderrPath, `${error.message}\n`, "utf8");
+    if (runningJob.prAutomation && runningJob.prAutomation.enabled) {
+      try {
+        prFailure = writePrFailure({
+          repoRoot,
+          job: runningJob,
+          context: error.prContext || prContext,
+          status: "manual_review_required",
+          error,
+          logs: runningJob.logs,
+          notes: ["PR lane preparation failed before Codex ran."]
+        });
+      } catch (metadataError) {
+        fs.appendFileSync(stderrPath, `failed to write PR failure metadata: ${metadataError.message}\n`, "utf8");
+      }
+    }
+  }
+
+  if (exitCode !== 0) {
+    // Preparation failed. Preserve the error and move the job to failed below.
+  } else if (options.dryRun || (prContext && prContext.effectiveDryRun)) {
     fs.writeFileSync(stdoutPath, "dry run: codex exec was not invoked\n", "utf8");
     fs.writeFileSync(stderrPath, "", "utf8");
     fs.writeFileSync(lastMessagePath, "Dry run completed without invoking Codex.\n", "utf8");
   } else {
     try {
       exitCode = await runCodexExec({
-        repoRoot,
+        repoRoot: executionRepoRoot,
         prompt: runningJob.prompt,
         stdoutPath,
         stderrPath,
@@ -210,28 +255,109 @@ async function processQueuedJob(repoRoot, queuedJobPath, options = {}) {
     }
   }
 
+  if (exitCode !== 0 && prContext && prContext.enabled && !prFailure) {
+    try {
+      prFailure = writePrFailure({
+        repoRoot,
+        job: runningJob,
+        context: prContext,
+        status: "codex_failed",
+        error: errorMessage ? new Error(errorMessage) : null,
+        logs: runningJob.logs,
+        notes: ["Parent Codex exited non-zero before PR validation, commit, push, or pull request creation."]
+      });
+      appendStatus(repoRoot, `- ${new Date().toISOString()} PR lane failed ${runningJob.jobId} status=${prFailure.status}`);
+    } catch (metadataError) {
+      fs.appendFileSync(stderrPath, `failed to write PR failure metadata: ${metadataError.message}\n`, "utf8");
+    }
+  }
+
+  let prResult = null;
+  if (exitCode === 0 && prContext && prContext.enabled) {
+    try {
+      prResult = finalizePrLane({
+        repoRoot,
+        job: runningJob,
+        context: prContext
+      });
+      appendStatus(repoRoot, `- ${new Date().toISOString()} PR lane ${prResult.status} ${runningJob.jobId} branch=${prResult.branchName}`);
+      updateTaskStatus(repoRoot, runningJob, {
+        prAutomationStatus: prResult.status,
+        prBranch: prResult.branchName,
+        prDryRun: prResult.dryRun,
+        prUrl: prResult.pullRequestUrl || null,
+        prCommit: prResult.commit || null,
+        prArtifacts: prResult.artifacts || null
+      });
+    } catch (error) {
+      exitCode = 1;
+      errorMessage = error.message;
+      prFailure = error.prFailure || null;
+      if (!prFailure) {
+        try {
+          prFailure = writePrFailure({
+            repoRoot,
+            job: runningJob,
+            context: prContext,
+            status: "manual_review_required",
+            error,
+            logs: runningJob.logs,
+            notes: ["PR finalization failed before a complete opened-PR record was produced."]
+          });
+        } catch (metadataError) {
+          fs.appendFileSync(stderrPath, `failed to write PR failure metadata: ${metadataError.message}\n`, "utf8");
+        }
+      }
+      fs.appendFileSync(stderrPath, `${error.message}\n`, "utf8");
+      if (prFailure) {
+        appendStatus(repoRoot, `- ${new Date().toISOString()} PR lane failed ${runningJob.jobId} status=${prFailure.status}`);
+        updateTaskStatus(repoRoot, runningJob, {
+          prAutomationStatus: prFailure.status,
+          prBranch: prFailure.branchName || prFailure.branch || null,
+          prDryRun: prFailure.dryRun,
+          prUrl: prFailure.pullRequestUrl || null,
+          prCommit: prFailure.commit || null,
+          prArtifacts: prFailure.artifacts || prFailure.artifactPaths || null
+        });
+      }
+    }
+  }
+
   const completedAt = new Date().toISOString();
   const finalState = exitCode === 0 ? "done" : "failed";
   const finalPath = path.join(jobsDir(repoRoot, finalState), fileName);
+  const prOutcome = prResult || prFailure;
   const finalJob = {
     ...runningJob,
     status: finalState,
     completedAt,
     exitCode,
-    error: errorMessage
+    error: errorMessage,
+    prResult: prOutcome
   };
 
   writeJson(runningPath, finalJob);
   fs.renameSync(runningPath, finalPath);
   appendStatus(repoRoot, `- ${completedAt} ${finalState} ${job.jobId} for ${job.taskId} exitCode=${exitCode}`);
-  updateTaskStatus(repoRoot, finalJob, {
+  const finalTaskPatch = {
     status: finalState,
     jobStatus: finalState,
     completedAt,
     exitCode,
     error: errorMessage,
     logs: finalJob.logs
-  });
+  };
+  if (prOutcome) {
+    Object.assign(finalTaskPatch, {
+      prAutomationStatus: prOutcome.status,
+      prBranch: prOutcome.branchName || prOutcome.branch || null,
+      prDryRun: prOutcome.dryRun,
+      prUrl: prOutcome.pullRequestUrl || null,
+      prCommit: prOutcome.commit || null,
+      prArtifacts: prOutcome.artifacts || prOutcome.artifactPaths || null
+    });
+  }
+  updateTaskStatus(repoRoot, finalJob, finalTaskPatch);
 
   return {
     jobId: job.jobId,

@@ -68,6 +68,72 @@ function addTarget(targets, repoRoot, type, filePath, reason) {
   });
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function inboxPath(repoRoot) {
+  return path.join(repoRoot, ".agent", "inbox.md");
+}
+
+function inboxContainsTask(repoRoot, taskId) {
+  const filePath = inboxPath(repoRoot);
+  if (!exists(filePath)) {
+    return false;
+  }
+
+  return fs.readFileSync(filePath, "utf8").includes(`<!-- AGENT_TASK: ${taskId} -->`);
+}
+
+function addInboxTarget(targets, repoRoot, taskId, reason) {
+  const filePath = inboxPath(repoRoot);
+  if (!exists(filePath) || !inboxContainsTask(repoRoot, taskId)) {
+    return;
+  }
+  if (targets.some((target) => target.type === "inbox-block" && target.taskId === taskId)) {
+    return;
+  }
+
+  targets.push({
+    type: "inbox-block",
+    path: filePath,
+    relativePath: `${relative(repoRoot, filePath)}#${taskId}`,
+    taskId,
+    reason
+  });
+}
+
+function removeInboxBlock(repoRoot, taskId) {
+  const filePath = inboxPath(repoRoot);
+  if (!exists(filePath)) {
+    return;
+  }
+
+  const content = fs.readFileSync(filePath, "utf8");
+  const escaped = escapeRegExp(taskId);
+  const blockPattern = new RegExp(`\\n?<!-- AGENT_TASK: ${escaped} -->[\\s\\S]*?<!-- /AGENT_TASK: ${escaped} -->\\n?`, "g");
+  const next = content.replace(blockPattern, "\n");
+  fs.writeFileSync(filePath, next.replace(/\n{3,}/g, "\n\n"), "utf8");
+}
+
+function collectMarkedInboxBlocks(repoRoot, targets) {
+  const filePath = inboxPath(repoRoot);
+  if (!exists(filePath)) {
+    return;
+  }
+
+  const content = fs.readFileSync(filePath, "utf8");
+  const blockPattern = /<!-- AGENT_TASK: ([^ ]+) -->[\s\S]*?<!-- \/AGENT_TASK: \1 -->/g;
+  let match;
+  while ((match = blockPattern.exec(content)) !== null) {
+    const block = match[0];
+    const taskId = match[1];
+    if (block.includes("kind: smoke-test") && block.includes(`source: ${SMOKE_SOURCE}`)) {
+      addInboxTarget(targets, repoRoot, taskId, "inbox AGENT_TASK block is marked as a smoke-test artifact");
+    }
+  }
+}
+
 function collectSmokeArtifacts(repoRoot) {
   const taskRoot = path.join(repoRoot, ".agent", "tasks");
   const jobStates = ["queued", "running", "done", "failed"];
@@ -91,6 +157,7 @@ function collectSmokeArtifacts(repoRoot) {
           markedJobIds.add(task.jobId);
         }
         addTarget(targets, repoRoot, "task", taskDir, "task.json metadata marks this as a smoke-test artifact");
+        addInboxTarget(targets, repoRoot, task.taskId, "task.json metadata marks this inbox block as a smoke-test artifact");
       } else if (task.title === "Inspect agent queue system") {
         retained.push({
           type: "task",
@@ -100,6 +167,8 @@ function collectSmokeArtifacts(repoRoot) {
       }
     }
   }
+
+  collectMarkedInboxBlocks(repoRoot, targets);
 
   for (const state of jobStates) {
     const dir = path.join(repoRoot, ".agent", "jobs", state);
@@ -130,6 +199,11 @@ function collectSmokeArtifacts(repoRoot) {
 }
 
 function removeTarget(target) {
+  if (target.type === "inbox-block") {
+    removeInboxBlock(path.dirname(path.dirname(target.path)), target.taskId);
+    return;
+  }
+
   fs.rmSync(target.path, {
     recursive: true,
     force: false
@@ -178,4 +252,3 @@ module.exports = {
   isMarkedSmoke,
   parseArgs
 };
-

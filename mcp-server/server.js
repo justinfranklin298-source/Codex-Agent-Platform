@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
+const { normalizePrAutomation } = require("./pr-lane");
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, "..", "sample-repo-files");
 const SUBAGENTS = [
@@ -225,6 +226,23 @@ function renderImplementationMarkdown(taskId) {
   ].join("\n");
 }
 
+function renderPrMarkdown(taskId, prAutomation) {
+  return [
+    "# Pull Request Automation",
+    "",
+    `Task: ${taskId}`,
+    "",
+    `Status: ${prAutomation.enabled ? "planned" : "disabled"}`,
+    `Dry run: ${prAutomation.dryRun}`,
+    `Mode: ${prAutomation.mode}`,
+    `Base branch: ${prAutomation.baseBranch}`,
+    `Branch name: ${prAutomation.branchName}`,
+    "",
+    "No pull request has been created yet.",
+    ""
+  ].join("\n");
+}
+
 function renderReviewMarkdown(taskId) {
   return [
     "# Review Log",
@@ -238,7 +256,25 @@ function renderReviewMarkdown(taskId) {
   ].join("\n");
 }
 
-function renderParentPrompt({ taskId, jobId, title, instructions, priority, acceptanceCriteria }) {
+function renderPrPromptSection(prAutomation) {
+  if (!prAutomation || !prAutomation.enabled) {
+    return [];
+  }
+
+  return [
+    "",
+    "GitHub PR automation lane:",
+    `- PR automation is enabled for this job in ${prAutomation.dryRun ? "dry-run" : "live"} mode.`,
+    `- Intended branch: ${prAutomation.branchName}`,
+    `- Intended base branch: ${prAutomation.baseBranch}`,
+    "- Continue to use the parent Codex plus read-only subagent model.",
+    "- Do not merge a pull request.",
+    "- Do not deploy.",
+    "- Record PR-related notes in `pr.md` and `pr.json`."
+  ];
+}
+
+function renderParentPrompt({ taskId, jobId, title, instructions, priority, acceptanceCriteria, prAutomation }) {
   return [
     "You are the parent Codex agent for a queued background coding-agent job.",
     "",
@@ -282,11 +318,13 @@ function renderParentPrompt({ taskId, jobId, title, instructions, priority, acce
     "",
     "Acceptance criteria:",
     renderAcceptanceCriteria(acceptanceCriteria),
+    ...renderPrPromptSection(prAutomation),
     "",
     "Required task artifact updates:",
     `- Update .agent/tasks/${taskId}/subagents.md with subagent findings and readiness notes.`,
     `- Update .agent/tasks/${taskId}/implementation.md with implementation and validation notes.`,
     `- Update .agent/tasks/${taskId}/review.md with reviewer result and any follow-up fixes.`,
+    `- Update .agent/tasks/${taskId}/pr.md and .agent/tasks/${taskId}/pr.json when PR automation is enabled.`,
     `- Update .agent/tasks/${taskId}/status.json with final status, timestamps, validation commands, and reviewer outcome.`,
     "- Append a concise status entry to .agent/status.md.",
     "",
@@ -329,6 +367,7 @@ function agentAddInstructionAndQueue(args = {}) {
   const createdAt = new Date().toISOString();
   const taskId = uniqueTaskId(repoRoot, title);
   const jobId = `job-${taskId}`;
+  const prAutomation = normalizePrAutomation(args.prAutomation || {}, { taskId, jobId, title });
   const taskDir = path.join(repoRoot, ".agent", "tasks", taskId);
   const queuedJobPath = path.join(repoRoot, ".agent", "jobs", "queued", `${jobId}.json`);
   const inboxPath = path.join(repoRoot, ".agent", "inbox.md");
@@ -339,7 +378,8 @@ function agentAddInstructionAndQueue(args = {}) {
     title,
     instructions,
     priority,
-    acceptanceCriteria
+    acceptanceCriteria,
+    prAutomation
   });
 
   ensureDir(taskDir);
@@ -354,6 +394,7 @@ function agentAddInstructionAndQueue(args = {}) {
     priority,
     acceptanceCriteria,
     metadata,
+    prAutomation,
     createdAt,
     status: "queued",
     subagentsEnabled: true,
@@ -363,6 +404,8 @@ function agentAddInstructionAndQueue(args = {}) {
       subagentsMd: `.agent/tasks/${taskId}/subagents.md`,
       implementationMd: `.agent/tasks/${taskId}/implementation.md`,
       reviewMd: `.agent/tasks/${taskId}/review.md`,
+      prMd: `.agent/tasks/${taskId}/pr.md`,
+      prJson: `.agent/tasks/${taskId}/pr.json`,
       statusJson: `.agent/tasks/${taskId}/status.json`,
       promptMd: `.agent/tasks/${taskId}/prompt.md`,
       queuedJobJson: `.agent/jobs/queued/${jobId}.json`
@@ -381,6 +424,7 @@ function agentAddInstructionAndQueue(args = {}) {
     subagentsEnabled: true,
     subagentReadiness: readiness,
     metadata,
+    prAutomation,
     validationCommands: [],
     reviewerOutcome: null,
     notes: []
@@ -393,6 +437,7 @@ function agentAddInstructionAndQueue(args = {}) {
     title,
     priority,
     metadata,
+    prAutomation,
     status: "queued",
     createdAt,
     repoRoot: ".",
@@ -413,6 +458,15 @@ function agentAddInstructionAndQueue(args = {}) {
   fs.writeFileSync(path.join(taskDir, "subagents.md"), renderSubagentsMarkdown({ taskId, readiness }), "utf8");
   fs.writeFileSync(path.join(taskDir, "implementation.md"), renderImplementationMarkdown(taskId), "utf8");
   fs.writeFileSync(path.join(taskDir, "review.md"), renderReviewMarkdown(taskId), "utf8");
+  fs.writeFileSync(path.join(taskDir, "pr.md"), renderPrMarkdown(taskId, prAutomation), "utf8");
+  writeJson(path.join(taskDir, "pr.json"), {
+    schemaVersion: 1,
+    taskId,
+    jobId,
+    status: prAutomation.enabled ? "planned" : "disabled",
+    dryRun: prAutomation.dryRun,
+    prAutomation
+  });
   writeJson(path.join(taskDir, "status.json"), status);
   fs.writeFileSync(path.join(taskDir, "prompt.md"), prompt, "utf8");
   writeJson(queuedJobPath, job);
@@ -472,6 +526,10 @@ const TOOLS = {
         metadata: {
           type: "object",
           additionalProperties: { type: "string" }
+        },
+        prAutomation: {
+          type: "object",
+          additionalProperties: true
         },
         repoRoot: { type: "string" }
       },

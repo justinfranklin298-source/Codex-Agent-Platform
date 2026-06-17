@@ -3,6 +3,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const docsPath = path.join(root, "docs", "ARCHITECTURE.md");
+const prDocsPath = path.join(root, "docs", "PR_AUTOMATION.md");
 const requiredHeadings = [
   "## System Overview",
   "## Current Status",
@@ -26,7 +27,23 @@ const requiredTerms = [
   "workspace-write",
   "cleanup-smoke-artifacts.js",
   "GitHub PR automation",
-  "job-20260608T081317Z-inspect-agent-queue-system.json"
+  "job-20260608T081317Z-inspect-agent-queue-system.json",
+  "prAutomation",
+  "smoke-pr-dry-run.js",
+  "--allow-pr",
+  ".agent/pr/opened",
+  ".agent/pr/failed",
+  ".agent/pr/index.json",
+  "docs/PR_AUTOMATION.md"
+];
+const requiredPrTerms = [
+  "codex-agent-pr/v1",
+  "validation_failed",
+  "codex_failed",
+  "secret_scan_failed",
+  "no_diff",
+  "manual_review_required",
+  "fake local `gh`"
 ];
 
 function fail(message) {
@@ -37,8 +54,12 @@ function fail(message) {
 if (!fs.existsSync(docsPath)) {
   fail("docs/ARCHITECTURE.md is missing");
 }
+if (!fs.existsSync(prDocsPath)) {
+  fail("docs/PR_AUTOMATION.md is missing");
+}
 
 const docs = fs.readFileSync(docsPath, "utf8");
+const prDocs = fs.readFileSync(prDocsPath, "utf8");
 
 for (const heading of requiredHeadings) {
   if (!docs.includes(heading)) {
@@ -49,6 +70,12 @@ for (const heading of requiredHeadings) {
 for (const term of requiredTerms) {
   if (!docs.includes(term)) {
     fail(`missing term ${term}`);
+  }
+}
+
+for (const term of requiredPrTerms) {
+  if (!prDocs.includes(term)) {
+    fail(`missing PR automation term ${term}`);
   }
 }
 
