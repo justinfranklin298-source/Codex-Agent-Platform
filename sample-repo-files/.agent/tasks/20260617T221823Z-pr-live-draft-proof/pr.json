@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "taskId": "20260617T221823Z-pr-live-draft-proof",
+  "jobId": "job-20260617T221823Z-pr-live-draft-proof",
+  "status": "parent_ready_for_pr_finalization",
+  "dryRun": false,
+  "updatedAt": "2026-06-17T22:28:32.9463584Z",
+  "parentNotes": [
+    "PR automation is enabled in live mode.",
+    "Draft PR creation and central opened/index metadata are owned by the worker PR lane after parent Codex exits successfully.",
+    "Parent Codex ran local validation before reviewer handoff.",
+    "Read-only reviewer returned approved."
+  ],
+  "reviewerOutcome": "approved",
+  "validationResults": [
+    {
+      "command": "npm run check",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform\\.agent-worktrees\\codex__job-20260617t221823z-pr-live-draft-proof",
+      "result": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "exact content check for sample-repo-files/docs/pr-live-test.md",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform\\.agent-worktrees\\codex__job-20260617t221823z-pr-live-draft-proof\\sample-repo-files",
+      "result": "passed",
+      "exitCode": 0
+    }
+  ],
+  "expectedWorkerFinalizationArtifacts": {
+    "openedPrJson": ".agent/pr/opened/job-20260617T221823Z-pr-live-draft-proof.json",
+    "indexJson": ".agent/pr/index.json"
+  },
+  "prAutomation": {
+    "enabled": true,
+    "dryRun": false,
+    "mode": "worktree",
+    "baseBranch": "main",
+    "branchPrefix": "codex/job-",
+    "branchName": "codex/job-20260617t221823z-pr-live-draft-proof",
+    "remote": "origin",
+    "pushBranch": true,
+    "openPullRequest": true,
+    "draftPullRequest": true,
+    "validationCommands": [
+      "npm run check"
+    ],
+    "commitMessage": "Add PR live draft proof document",
+    "prTitle": "Add PR live draft proof document",
+    "prBody": "## Summary\n\n- Adds a harmless PR live test document under sample-repo-files/docs/.\n- Exercises the v0.2.0 opt-in PR lane with validation and durable PR metadata.\n\n## Safety\n\n- Draft PR only.\n- No auto-merge.\n- No deploy.\n- Human review required."
+  }
+}

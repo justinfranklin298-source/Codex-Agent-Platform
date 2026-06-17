@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "taskId": "20260617T221823Z-pr-live-draft-proof",
+  "jobId": "job-20260617T221823Z-pr-live-draft-proof",
+  "title": "PR live draft proof",
+  "status": "running",
+  "jobStatus": "running",
+  "createdAt": "2026-06-17T22:18:23.446Z",
+  "updatedAt": "2026-06-17T22:28:32.9463584Z",
+  "subagentsEnabled": true,
+  "subagentReadiness": {
+    "code_researcher": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/code_researcher.toml",
+      "configExists": true
+    },
+    "test_triager": {
+      "required": true,
+      "timing": "before_implementation",
+      "configPath": ".codex/agents/test_triager.toml",
+      "configExists": true
+    },
+    "docs_researcher": {
+      "required": false,
+      "timing": "before_implementation_when_relevant",
+      "configPath": ".codex/agents/docs_researcher.toml",
+      "configExists": true
+    },
+    "reviewer": {
+      "required": true,
+      "timing": "after_implementation",
+      "configPath": ".codex/agents/reviewer.toml",
+      "configExists": true
+    }
+  },
+  "metadata": {
+    "kind": "live-pr-proof",
+    "source": "manual-v0.2.0-proof",
+    "generatedBy": "Codex live draft PR proof"
+  },
+  "prAutomation": {
+    "enabled": true,
+    "dryRun": false,
+    "mode": "worktree",
+    "baseBranch": "main",
+    "branchPrefix": "codex/job-",
+    "branchName": "codex/job-20260617t221823z-pr-live-draft-proof",
+    "remote": "origin",
+    "pushBranch": true,
+    "openPullRequest": true,
+    "draftPullRequest": true,
+    "validationCommands": [
+      "npm run check"
+    ],
+    "commitMessage": "Add PR live draft proof document",
+    "prTitle": "Add PR live draft proof document",
+    "prBody": "## Summary\n\n- Adds a harmless PR live test document under sample-repo-files/docs/.\n- Exercises the v0.2.0 opt-in PR lane with validation and durable PR metadata.\n\n## Safety\n\n- Draft PR only.\n- No auto-merge.\n- No deploy.\n- Human review required."
+  },
+  "validationCommands": [
+    {
+      "command": "npm run check",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform\\.agent-worktrees\\codex__job-20260617t221823z-pr-live-draft-proof",
+      "result": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "exact content check for sample-repo-files/docs/pr-live-test.md",
+      "cwd": "C:\\Users\\justi\\OneDrive\\Documents\\Codex-Agent-Platform\\.agent-worktrees\\codex__job-20260617t221823z-pr-live-draft-proof\\sample-repo-files",
+      "result": "passed",
+      "exitCode": 0
+    }
+  ],
+  "reviewerOutcome": "approved",
+  "notes": [
+    "Required read-only code_researcher and test_triager completed before source edits.",
+    "docs_researcher skipped because no external docs or version-specific package/API behavior was needed.",
+    "Parent implementation validation passed.",
+    "Read-only reviewer returned approved.",
+    "PR lane finalization remains worker-owned and is expected to create the draft PR plus central opened/index metadata after parent Codex exits successfully."
+  ],
+  "parentStatus": "ready_for_pr_finalization",
+  "runId": "20260617T221827Z-job-20260617T221823Z-pr-live-draft-proof",
+  "startedAt": "2026-06-17T22:18:27.470Z"
+}
